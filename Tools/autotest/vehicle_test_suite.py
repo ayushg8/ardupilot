@@ -64,6 +64,7 @@ from pymavlink.mavftp import MAX_Payload as FTP_MAX_PAYLOAD
 from pymavlink.mavftp_op import FTP_OP
 from pymavlink.rotmat import Vector3
 
+from logger_metadata.log_structure import strip_line_comments
 from pysim import json_physics
 from pysim import util
 from pysim import vehicleinfo
@@ -3471,7 +3472,7 @@ class TestSuite(abc.ABC):
                     print("line: %s" % line)
                 if isinstance(line, bytes):
                     line = line.decode("utf-8")
-                line = re.sub("//.*", "", line) # trim comments
+                line = strip_line_comments(line)
                 if re.match(r"\s*$", line):
                     # blank line
                     continue
@@ -3554,7 +3555,7 @@ class TestSuite(abc.ABC):
         for line in open(filepath, 'rb').readlines():
             if isinstance(line, bytes):
                 line = line.decode("utf-8")
-            line = re.sub("//.*", "", line) # trim comments
+            line = strip_line_comments(line)
             if re.match(r"\s*$", line):
                 # blank line
                 continue
@@ -3660,11 +3661,11 @@ class TestSuite(abc.ABC):
                             if (re.match(r"\s*AP::logger\(\)[.]Write(?:Streaming)?\(", line) or
                                     re.match(r"\s*logger[.]Write(?:Streaming)?\(", line)):
                                 state = state_inside
-                                line = re.sub("//.*", "", line) # trim comments
+                                line = strip_line_comments(line)
                                 log_write_statement = line
                             continue
                         if state == state_inside:
-                            line = re.sub("//.*", "", line) # trim comments
+                            line = strip_line_comments(line)
                             # cpp-style string concatenation:
                             line = re.sub(r'"\s*"', '', line)
                             log_write_statement += line

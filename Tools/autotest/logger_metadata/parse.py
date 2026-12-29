@@ -17,6 +17,7 @@ import emit_xml
 import enum_parse
 
 from enum_parse import EnumDocco
+from log_structure import strip_line_comments
 
 import emit_md
 
@@ -36,7 +37,7 @@ re_vehicles = re.compile(r"\s*//\s*@Vehicles\s*:\s*(.*)")
 
 # Regular expressions for finding message definitions in structure format
 re_start_messagedef = re.compile(r"^\s*{?\s*LOG_[A-Z0-9_]+_[MSGTA]+[A-Z0-9_]*\s*,")
-re_deffield = r'[\s\\]*"?([\w\-#?%]+)"?\s*'
+re_deffield = r'[\s\\]*"?([\w\-#?%!/]+)"?\s*'
 re_full_messagedef = re.compile(r'\s*LOG_\w+\s*,\s*\w+\([^)]+\)[\s\\]*,' +
                                 f'{re_deffield},{re_deffield},' +
                                 r'[\s\\]*"?([\w,]+)"?[\s\\]*,' +
@@ -45,11 +46,11 @@ re_full_messagedef = re.compile(r'\s*LOG_\w+\s*,\s*\w+\([^)]+\)[\s\\]*,' +
 re_names_define = re.compile(r'#define\s+(\w+_LABELS)\s+"([\w,]+)"')
 re_fmt_define = re.compile(r'#define\s+(\w+_FMT)\s+"([\w\-#?%]+)"')
 re_units_define = re.compile(r'#define\s+(\w+_UNITS)\s+"([\w\-#?%]+)"')
-re_mults_define = re.compile(r'#define\s+(\w+_MULTS)\s+"([\w\-#?%]+)"')
+re_mults_define = re.compile(r'#define\s+(\w+_MULTS)\s+"([\w\-#?%!/]+)"')
 
 # Regular expressions for finding message definitions in Write calls
 re_start_writecall = re.compile(r"\s*[AP:]*logger[\(\)]*.Write[StreamingCrcl]*\(")
-re_writefield = r'\s*"([\w\-#?%,]+)"\s*'
+re_writefield = r'\s*"([\w\-#?%,!/]+)"\s*'
 re_full_writecall = re.compile(r'\s*[AP:]*logger[\(\)]*.Write[StreamingCrcl]*\(' +
                                f'{re_writefield},{re_writefield},{re_writefield},({re_writefield},{re_writefield})?',
                                re.MULTILINE)
@@ -316,9 +317,9 @@ class LoggerDocco(object):
             self.search_for_files(_next)
 
     def parse_messagedef(self, messagedef):
-        # Merge concatenated strings and remove comments
+        # Remove comments before joining adjacent string literals.
+        messagedef = strip_line_comments(messagedef)
         messagedef = re.sub(r'"\s+"', '', messagedef)
-        messagedef = re.sub(r'//[^\n]*', '', messagedef)
         # Extract details from a structure definition
         d = re_full_messagedef.search(messagedef)
         if d is not None:
